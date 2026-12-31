@@ -1,0 +1,11 @@
+{
+  "title": "ICU assessment transitions",
+  "creators": [
+    {
+      "name": "857605411jzc-ship-it"
+    }
+  ],
+  "description": "Python and SQL for analysing repeated clinical assessments and competing events in intensive care. Includes synthetic tests for event timing, medication intervals and model estimates.",
+  "license": "MIT",
+  "upload_type": "software"
+}
