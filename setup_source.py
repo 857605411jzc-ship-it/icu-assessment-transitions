@@ -35,7 +35,7 @@ def write_source(files):
 
 FILES = {}
 
-FILES['SHA256SUMS'] = r'''|47fc09af3a41a105fe6c09b99be95247f10a0c445600396c9d2dac9115aadf03  analysis/analysis.py
+FILES['SHA256SUMS'] = r'''|e5a5ca91f067bc48215172ecb24288d66dbe5d026cb612075a7faef385a4d3f7  analysis/analysis.py
 a69475764bb513381b210c99917bd213be36492e79cdcd432c022ff475055125  analysis/clinical.sql
 586386a1fa5014afdb6b1e04c8011643518b6078fcc64c8ac05d8c8e30558cb0  analysis/core/eicu/cohort.sql
 ae006a4651f1f25dbbb35e55d286da8b9eb97bf43786f2a18b02fddd53971606  analysis/core/eicu/endpoints.sql
@@ -48,8 +48,8 @@ d0d133af163b7723b79f70b71cbd6930cd62f4a5171fdfaaa00d0c66b02e1674  analysis/core/
 429038b680f7de3f6f161d84ec4ea4b3c2c3ae38fa18b53fd00e8d3b2cd25171  analysis/core/main/model.py
 b893e9f289de5712249d9f88c5149799e024e01a991fa085a18b7d3a5bc780e9  analysis/core/main/scan.py
 8e53157cd262b400e5e12e90e5863f65d3e865344165e23292668602d74fdc86  analysis/core/main/source.sql
-10a2ea62b7df16c52c265f6a8997c50469c3aa299d25942b4ac47d97bd3e85d8  analysis/core/main/stress.py
-a8df4553e3067440c09cdf53056d75fca60a88b26b4c84d3086697af11fcb3df  analysis/core/main/synthetic_test.py
+9b9526c46460ea513dc17840e931ff8a26be68aa2b6ab3e36b1fc07353d367c5  analysis/core/main/stress.py
+34eedf10897c06d5040e53179383e0db5467ed9aed6f0481637bd5c4ffdaeff6  analysis/core/main/synthetic_test.py
 a393ed91d52bbbc7ba9ecb998fe0e3599616b28d1ffb829aaf5816334b0ed2cc  analysis/core/med/medication.sql
 14d23e34be8020a8f24400eda18c4a3ad7f9e45b25243ed720760a6972cb4939  analysis/core/med/synthetic_test.py
 de5d181d5860e1fc40387348b354a29cc4234a9dcc97bc09923deae9c5404d59  analysis/derived/build_cache.py
@@ -274,7 +274,7 @@ def run():
     assert (t.vm>=0).all() and (t.vm<=((t.exit_icu-t.t0).dt.total_seconds()/3600)+.001).all()
     res={'baseline':{coh:{k:desc(sub) for k,sub in groups(z)} for coh,z in [('all',t),('risk',d)]},'audit':audit(d),'outcomes':downstream(d),
     'period':{k:era(dt,f) for k,dt,f in [('total_any',t,'any12'),('total_first',t,'inclusive'),('total_blank',t,'noentry'),('risk_first',d,'av'),('risk_any',d,'any12')]},'models':{},'checks':{}}
-    if os.environ.get('P5_RESUME')=='1' and out.exists():
+    if os.environ.get('ICU_RESUME')=='1' and out.exists():
         r0=json.loads(out.read_text(encoding='utf8'))
         assert res['baseline']==r0['baseline'] and res['audit']==r0['audit']
         res=r0
@@ -1496,7 +1496,7 @@ def run(db,out):
     legacy={k:x for k,x in extension(df).items() if k in ('deep_both','blank_both')}
     del legacy['blank_both']['after_return']
     checks={'first':conditional(d,v[v.num==1]),'whole':conditional(d,v.assign(observed=True))}
-    # Reclassify the subgroup indicator only. Keep recent cessation and independent push as before.
+    # Reclassify active infusions separately from recent cessation and bolus doses.
     active=d.copy()
     active['group']=group(d.assign(**{k+'_inf2':d[k+'_on'] for k in DRUGS[:3]}))
     model={k:fit(active,endpoint=k.lower(),interaction='drug')[0] for k in ['A','B']}
@@ -1521,7 +1521,7 @@ def run(db,out):
 
 FILES['analysis/core/main/synthetic_test.py'] = r'''|"""Check time boundaries, event precedence and standardized risks on fictitious data.
 
-Run with python -B main/synthetic_test.py. The SQL tests use an in-memory
+Run with python -B core/main/synthetic_test.py. The SQL tests use an in-memory
 database. No local cohort, medication extract, network or result file is used.
 """
 from datetime import datetime, timedelta
